@@ -149,6 +149,13 @@ else
     ok ".env existente conservado (ALLOWED_HOSTS=$HOSTS)"
 fi
 
+# Evaluación 4: clave propia para firmar los tokens JWT de la API (si falta).
+if ! grep -q '^JWT_SIGNING_KEY=' "$ENV_FILE"; then
+    JWT_KEY="$("$VENV/bin/python" -c 'import secrets; print(secrets.token_urlsafe(50))')"
+    echo "JWT_SIGNING_KEY=$JWT_KEY" >> "$ENV_FILE"
+    ok "Clave de firma JWT agregada al .env (JWT_SIGNING_KEY)"
+fi
+
 # -----------------------------------------------------------------------------
 paso "6/8 Migraciones, archivos estáticos y datos de demostración"
 cd "$PROJECT_DIR"

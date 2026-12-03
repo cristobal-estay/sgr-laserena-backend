@@ -1,4 +1,4 @@
-"""Chequeo rápido del despliegue (Evaluación 3).
+"""Chequeo rápido del despliegue (Evaluaciones 3 y 4).
 
 Uso:
     python manage.py verificar_despliegue
@@ -7,8 +7,9 @@ Uso:
 Revisa que todo lo que se muestra en la revisión esté listo: base de datos
 (MariaDB en la EC2), migraciones, configuración de producción, grupos y
 permisos de Django por rol, Django Admin desactivado, correo para la
-recuperación de contraseña y archivos estáticos (Bootstrap y SweetAlert2). Con --correo
-envía un correo de prueba para confirmar que Gmail funciona.
+recuperación de contraseña, archivos estáticos (Bootstrap y SweetAlert2) y la API
+RESTful (DRF, JWT y Swagger/OpenAPI). Con --correo envía un correo de prueba para
+confirmar que Gmail funciona.
 
 Termina con código 1 si encuentra algún error (✗); las advertencias (!) no
 detienen nada.
@@ -44,6 +45,7 @@ class Command(BaseCommand):
         self.check_groups()
         self.check_email()
         self.check_static()
+        self.check_api()
         if options.get("correo"):
             self.send_test_email(options["correo"])
         self.stdout.write("")
@@ -174,6 +176,45 @@ class Command(BaseCommand):
                 self.line(WARN, "Falta collectstatic (obligatorio con DEBUG=False)")
             else:
                 self.line(FAIL, "Falta python manage.py collectstatic --noinput (con DEBUG=False las páginas fallan)")
+
+    def check_api(self):
+        from django.apps import apps
+
+        self.stdout.write("API RESTful (Evaluación 4)")
+        apps_api = ("rest_framework", "rest_framework_simplejwt.token_blacklist", "drf_spectacular")
+        faltan = [app for app in apps_api if not apps.is_installed(app)]
+        if faltan:
+            self.line(FAIL, f"Faltan aplicaciones de la API en INSTALLED_APPS: {', '.join(faltan)}")
+            return
+        self.line(OK, "Django REST Framework, SimpleJWT y drf-spectacular instalados")
+
+        jwt = settings.SIMPLE_JWT
+        minutos = int(jwt["ACCESS_TOKEN_LIFETIME"].total_seconds() // 60)
+        horas = int(jwt["REFRESH_TOKEN_LIFETIME"].total_seconds() // 3600)
+        if jwt.get("ROTATE_REFRESH_TOKENS") and jwt.get("BLACKLIST_AFTER_ROTATION"):
+            self.line(OK, f"JWT: access {minutos} min, refresh {horas} h, rotación con lista negra")
+        else:
+            self.line(WARN, f"JWT: access {minutos} min, refresh {horas} h, sin rotación del refresh")
+        if jwt.get("SIGNING_KEY") == settings.SECRET_KEY:
+            self.line(WARN, "Los tokens se firman con SECRET_KEY: agrega JWT_SIGNING_KEY al .env")
+        else:
+            self.line(OK, "Clave de firma JWT propia (JWT_SIGNING_KEY)")
+        tasas = settings.REST_FRAMEWORK.get("DEFAULT_THROTTLE_RATES", {})
+        self.line(OK, f"Límite de solicitudes: tokens {tasas.get('auth')}, usuarios {tasas.get('user')}")
+
+        try:
+            from drf_spectacular.generators import SchemaGenerator
+
+            esquema = SchemaGenerator().get_schema(request=None, public=True)
+        except Exception as exc:  # noqa: BLE001
+            self.line(FAIL, f"No se pudo generar el esquema OpenAPI: {exc}")
+        else:
+            rutas = [ruta for ruta in esquema.get("paths", {}) if ruta.startswith("/api/v1/")]
+            self.line(OK, f"Esquema OpenAPI con {len(rutas)} rutas (Swagger en /api/docs/)")
+        if finders.find("drf_spectacular_sidecar/swagger-ui-dist/swagger-ui-bundle.js"):
+            self.line(OK, "Swagger UI incluido en el proyecto (sin CDN)")
+        else:
+            self.line(FAIL, "No se encuentra Swagger UI (drf-spectacular-sidecar)")
 
     def send_test_email(self, destino):
         self.stdout.write("Correo de prueba")

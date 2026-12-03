@@ -33,6 +33,10 @@ class VerificarDespliegueTests(TestCase):
         self.assertIn("Django Admin desactivado", salida)
         self.assertIn("Bootstrap 5 incluido en el proyecto", salida)
         self.assertIn("SweetAlert2 incluido en el proyecto (sin CDN)", salida)
+        self.assertIn("Django REST Framework, SimpleJWT y drf-spectacular instalados", salida)
+        self.assertIn("JWT: access 15 min, refresh 24 h, rotación con lista negra", salida)
+        self.assertIn("Swagger UI incluido en el proyecto (sin CDN)", salida)
+        self.assertIn("Esquema OpenAPI con", salida)
         self.assertIn("Todo listo para la revisión.", salida)
 
     def test_correo_de_prueba(self):
