@@ -171,7 +171,7 @@ el `.env` guarda las claves (incluida `JWT_SIGNING_KEY`) y nunca se sube a GitHu
 - Informe técnico (Word/PDF): arquitectura, DRF, seguridad, Swagger, AWS, IA y conclusiones.
 - `docs/api_rest.md`, este guion y el README actualizados en GitHub.
 - GitHub: historial de commits de la Evaluación 4 (uno por etapa).
-- Pruebas: `python manage.py test api` (64) y la suite completa (356).
+- Pruebas: `python manage.py test api` (65) y la suite completa (357).
 
 ---
 

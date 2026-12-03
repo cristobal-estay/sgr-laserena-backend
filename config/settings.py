@@ -187,7 +187,7 @@ REST_FRAMEWORK = {
         'rest_framework.permissions.IsAuthenticated',
         'api.permissions.ModuloPermiso',
     ),
-    'DEFAULT_RENDERER_CLASSES': ('rest_framework.renderers.JSONRenderer',),
+    'DEFAULT_RENDERER_CLASSES': ('api.renderers.JSONUTF8Renderer',),
     'DEFAULT_PARSER_CLASSES': ('rest_framework.parsers.JSONParser',),
     'DEFAULT_PAGINATION_CLASS': 'api.pagination.Paginacion',
     'PAGE_SIZE': 20,

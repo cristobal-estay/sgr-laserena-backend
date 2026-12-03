@@ -145,5 +145,6 @@ def respuesta_json(codigo, mensaje=None):
     return JsonResponse(
         cuerpo_error(codigo, mensaje or MENSAJES.get(codigo, "Error.")),
         status=codigo,
+        content_type="application/json; charset=utf-8",
         json_dumps_params={"ensure_ascii": False},
     )

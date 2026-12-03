@@ -31,7 +31,7 @@ mismos modelos, permisos de Django, reglas de negocio y auditoría.
 | Errores JSON | `api/exceptions.py` |
 | Bloqueo por intentos y auditoría del login | `api/seguridad.py` |
 | Documentación Swagger (ejemplos y errores) | `api/docs.py` |
-| Pruebas (64) | `api/tests/` |
+| Pruebas (65) | `api/tests/` |
 
 Dependencias nuevas (en `requirements.txt`): `djangorestframework`,
 `djangorestframework-simplejwt`, `PyJWT`, `drf-spectacular` y
@@ -213,7 +213,7 @@ Toda respuesta es JSON. Los errores siempre tienen la misma forma:
 python manage.py test api
 ```
 
-64 pruebas de la API: tokens, refresh con rotación, lista negra, bloqueo y límite
+65 pruebas de la API: tokens, refresh con rotación, lista negra, bloqueo y límite
 de solicitudes, 401/403/404/405/409/415/429/500 en JSON, permisos por rol, campos
 por perfil, reglas de la transacción, filtros, Swagger sin CDN y esquema OpenAPI
-válido. La suite completa del proyecto tiene 356 pruebas (SQLite y MariaDB).
+válido. La suite completa del proyecto tiene 357 pruebas (SQLite y MariaDB).

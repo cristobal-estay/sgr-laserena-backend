@@ -13,6 +13,13 @@ from .base import APITestBase
 
 
 class RespuestasJsonTests(APITestBase):
+    def test_respuestas_declaran_utf8(self):
+        """Los clientes como PowerShell 5.1 leen bien los acentos."""
+        self.autenticar(self.admin)
+        resp = self.client.get("/api/v1/delegaciones/", {"search": "companias"})
+        self.assertEqual(resp["Content-Type"], "application/json; charset=utf-8")
+        self.assertIn("Las Compañías".encode("utf-8"), resp.content)
+
     def test_raiz_publica_con_enlaces(self):
         datos = self.client.get("/api/v1/").json()
         self.assertIn("/api/docs/", datos["documentacion"]["swagger"])
@@ -44,7 +51,7 @@ class RespuestasJsonTests(APITestBase):
 
     def test_vistas_de_error_de_django_en_json_bajo_api(self):
         factory = RequestFactory()
-        self.assertEqual(error_404(factory.get("/api/v1/x/"))["Content-Type"], "application/json")
+        self.assertEqual(error_404(factory.get("/api/v1/x/"))["Content-Type"], "application/json; charset=utf-8")
         self.assertEqual(error_500(factory.get("/api/v1/x/")).status_code, 500)
         web = factory.get("/delegaciones/x/")
         web.user = AnonymousUser()

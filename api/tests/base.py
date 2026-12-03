@@ -97,7 +97,7 @@ class APITestBase(APITestCase):
     def assertError(self, resp, estado, error, contiene=None):
         """Respuesta de error con el formato estándar de la API."""
         self.assertEqual(resp.status_code, estado, resp.content)
-        self.assertEqual(resp["Content-Type"], "application/json")
+        self.assertEqual(resp["Content-Type"], "application/json; charset=utf-8")
         datos = resp.json()
         self.assertEqual(datos["estado"], estado)
         self.assertEqual(datos["error"], error)
