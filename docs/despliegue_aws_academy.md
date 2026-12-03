@@ -145,3 +145,50 @@ Si cambias algo a mano en el `.env`: `sudo systemctl restart sgr`.
 2. Navegador con `http://TU_IP_PUBLICA/` mostrando el login o un dashboard.
 3. Terminal con `sudo systemctl status sgr` en **active (running)**.
 4. phpMyAdmin con las tablas de `sgr_laserena` (sirve para "Capturas de tablas").
+
+## 9. Evaluación 4: publicar la API RESTful (JWT + Swagger)
+
+La API corre dentro del mismo servicio `sgr` (Nginx → Gunicorn → Django), así que no
+hay que abrir puertos nuevos: queda en `http://TU_IP_PUBLICA/api/`.
+
+**Actualizar una instancia que ya tenía la Evaluación 3:**
+
+```bash
+cd ~/sgr-laserena-backend
+git pull origin main
+bash deploy/instalar_ec2.sh
+```
+
+Responde `no` a "cargar datos de demostración" si no quieres que las claves demo
+vuelvan a `Demo2026!`. El script instala las dependencias nuevas
+(`djangorestframework`, `djangorestframework-simplejwt`, `drf-spectacular`), ejecuta las
+migraciones (tablas `token_blacklist_*` de la lista negra de tokens) y `collectstatic`
+(Swagger UI), agrega `JWT_SIGNING_KEY` al `.env` si falta y reinicia el servicio.
+
+**Comprobar:**
+
+```bash
+venv/bin/python manage.py verificar_despliegue
+```
+
+La sección "API RESTful (Evaluación 4)" debe salir en ✓. Luego, desde la terminal de la EC2:
+
+```bash
+curl -s -X POST http://127.0.0.1/api/v1/auth/token/ -H "Content-Type: application/json" -d '{"username": "superadmin", "password": "Demo2026!"}'
+```
+
+Y desde tu PC: `http://TU_IP_PUBLICA/api/docs/` (Swagger) y `http://TU_IP_PUBLICA/api/v1/`.
+
+**Capturas para el informe de la Evaluación 4:**
+
+1. Consola EC2 con la instancia **En ejecución** y la IP pública o elástica.
+2. Grupo de seguridad con las reglas **SSH (22)** y **HTTP (80)**.
+3. Terminal de **EC2 Instance Connect** (acceso remoto) con el entorno virtual activo
+   (`source venv/bin/activate`) y `pip list` mostrando Django, DRF, SimpleJWT y drf-spectacular.
+4. `sudo systemctl status sgr` en **active (running)** y `verificar_despliegue` con la
+   sección de la API en ✓.
+5. `python manage.py showmigrations` con las migraciones aplicadas (incluida `token_blacklist`).
+6. Navegador con **Swagger** en `http://TU_IP_PUBLICA/api/docs/`: el token obtenido, el
+   cuadro **Authorize** y un endpoint protegido con respuesta 200.
+7. Consumo de un endpoint desde fuera de la EC2 (por ejemplo `Invoke-RestMethod` en PowerShell
+   o `curl` en tu PC) contra `http://TU_IP_PUBLICA/api/v1/...`.

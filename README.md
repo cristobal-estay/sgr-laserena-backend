@@ -13,6 +13,27 @@ Construido con **Django 5.2** sobre **Python 3.11+**.
 > exportación). La suite de pruebas cubre esquema, autorización, grupos y permisos,
 > autenticación, recuperación, dashboards y las vistas del portal (ver `docs/pruebas/`).
 
+> **Evaluación Sumativa 4:** el sistema expone además una **API RESTful** con Django REST
+> Framework, autenticación **JWT** (SimpleJWT) y documentación **Swagger/OpenAPI**
+> (drf-spectacular), desplegada en la misma EC2. Guía completa: [`docs/api_rest.md`](docs/api_rest.md);
+> guion de la revisión: [`docs/pruebas/guion_revision_eva4.md`](docs/pruebas/guion_revision_eva4.md).
+
+## Evaluación Sumativa 4: API RESTful
+
+| Requerimiento de la pauta | Cómo se cumple en el proyecto |
+|---|---|
+| Django REST Framework configurado | `INSTALLED_APPS` y `REST_FRAMEWORK` en `config/settings.py`; app `api/` con serializers, ViewSets y rutas (`api/urls.py`) |
+| Mantenedor 1 (GET, POST, PUT, DELETE) | `/api/v1/delegaciones/` (también PATCH) |
+| Mantenedor 2 (GET, POST, PUT, DELETE) | `/api/v1/tipos-atencion/` (también PATCH) |
+| Transacción por API | `/api/v1/atenciones/`: consultar, registrar, modificar y eliminar (borrado lógico); relaciona Delegación, Tipo/Sub atención, Vecino y Funcionario |
+| JWT (SimpleJWT) | `POST /api/v1/auth/token/` (access 15 min + refresh 24 h), `/token/refresh/` (rotación + lista negra), `/token/verify/`, `/logout/` y `/perfil/` |
+| Control de acceso por rol | `api/permissions.py`: GET/POST/PUT-PATCH/DELETE exigen ver/crear/editar/eliminar del grupo de Django del rol (403) |
+| Datos sensibles por perfil | Administrador (Superadministrador) ve todo; perfil Usuario (Coordinador, Delegado, Funcionario) sin correos, teléfonos ni RUT completos (`api/serializers/`) |
+| Respuestas JSON | Solo JSON; errores con `estado`, `error`, `mensaje` y `detalles` (400, 401, 403, 404, 405, 409, 415, 429, 500) en `api/exceptions.py` |
+| Swagger/OpenAPI | `/api/docs/` (Authorize con JWT), `/api/redoc/` y `/api/schema/`, con parámetros, respuestas y ejemplos JSON; sin CDN |
+| Seguridad con apoyo de IA | Bloqueo de intentos compartido con la web, límites de solicitudes, clave JWT propia, alcance por rol (404 a registros ajenos), auditoría (ver `docs/api_rest.md`, sección 7) |
+| Despliegue en EC2 | Mismo servicio `sgr` detrás de Nginx: `http://32.199.4.58/api/` (ver `docs/despliegue_aws_academy.md`, sección 9) |
+
 ## Evaluación Sumativa 3: qué se agregó
 
 | Requerimiento de la pauta | Cómo se cumple en el proyecto |
@@ -37,6 +58,7 @@ Construido con **Django 5.2** sobre **Python 3.11+**.
 | Framework    | Django 5.2.x (`requirements.txt`: `Django==5.2.17`) |
 | Base de datos| MariaDB/MySQL en producción y SQLite por defecto en desarrollo, configurada vía `.env` (`DB_ENGINE`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT`) y construida en `config/settings.py`. El diseño relacional de referencia está en `database/legacy/sgr_municipalidad_laserena_mysql.sql` (MySQL 8, **solo histórico**, ya no refleja el sistema); el driver `mysqlclient` está en `requirements.txt` |
 | Variables de entorno | `python-dotenv` (archivo `.env`) |
+| API RESTful | Django REST Framework 3.18, SimpleJWT 5.5 (JWT) y drf-spectacular 0.30 (Swagger/OpenAPI, con drf-spectacular-sidecar) |
 
 ## 📁 Estructura del proyecto
 
@@ -255,6 +277,8 @@ Perfil del dashboard según el rol: **Superadministrador → Dashboard Administr
 | `/tipos-atencion/` (mismas subrutas) | `attention_types` | superadmin, coordinador |
 | `/sub-atenciones/` (mismas subrutas) | `attention_subtypes` | superadmin, coordinador |
 | `/atenciones/` (mismas subrutas + `solicitantes/`) | `attentions` | superadmin, coordinador, delegado, funcionario |
+| `/api/v1/...` | `api:*` | API RESTful con JWT (ver `docs/api_rest.md`) |
+| `/api/docs/`, `/api/redoc/`, `/api/schema/` | `api:docs`, `api:redoc`, `api:schema` | público (documentación) |
 | `/admin/` | — | eliminado (404) |
 
 ### Matriz de permisos por rol
