@@ -1,5 +1,6 @@
 import os
 import sys
+from datetime import timedelta
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -31,6 +32,13 @@ INSTALLED_APPS = [
     'operaciones.apps.OperacionesConfig',
     'portal.apps.PortalConfig',
     'anymail',
+    # API RESTful (Evaluación 4): Django REST Framework, JWT y Swagger/OpenAPI.
+    'rest_framework',
+    'rest_framework_simplejwt',
+    'rest_framework_simplejwt.token_blacklist',
+    'drf_spectacular',
+    'drf_spectacular_sidecar',
+    'api.apps.ApiConfig',
 ]
 
 MIDDLEWARE = [
@@ -166,3 +174,95 @@ SESSION_COOKIE_HTTPONLY = True
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'dashboard'
 LOGOUT_REDIRECT_URL = 'login'
+
+# --- API RESTful (Evaluación 4) -------------------------------------------
+# Django REST Framework: la API solo acepta y responde JSON, se autentica
+# únicamente con JWT (sin sesión ni cookies, así no depende de CSRF) y cada
+# endpoint exige además el permiso de Django del rol (api/permissions.py).
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': (
+        'rest_framework_simplejwt.authentication.JWTAuthentication',
+    ),
+    'DEFAULT_PERMISSION_CLASSES': (
+        'rest_framework.permissions.IsAuthenticated',
+        'api.permissions.ModuloPermiso',
+    ),
+    'DEFAULT_RENDERER_CLASSES': ('rest_framework.renderers.JSONRenderer',),
+    'DEFAULT_PARSER_CLASSES': ('rest_framework.parsers.JSONParser',),
+    'DEFAULT_PAGINATION_CLASS': 'api.pagination.Paginacion',
+    'PAGE_SIZE': 20,
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+    'EXCEPTION_HANDLER': 'api.exceptions.manejar_excepcion',
+    'NON_FIELD_ERRORS_KEY': 'general',
+    # Límite de solicitudes (protección contra fuerza bruta y abuso).
+    'DEFAULT_THROTTLE_CLASSES': (
+        'rest_framework.throttling.AnonRateThrottle',
+        'rest_framework.throttling.UserRateThrottle',
+    ),
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': os.getenv('API_THROTTLE_ANON', '60/minute'),
+        'user': os.getenv('API_THROTTLE_USER', '300/minute'),
+        'auth': os.getenv('API_THROTTLE_AUTH', '10/minute'),
+    },
+    # Detrás de Nginx la IP real del cliente viene en X-Forwarded-For.
+    'NUM_PROXIES': int(os.getenv('API_NUM_PROXIES', '1')),
+}
+
+# SimpleJWT: access token corto, refresh con rotación y lista negra (al
+# renovar o cerrar sesión el refresh anterior queda revocado) y una clave de
+# firma propia que se lee del .env (si falta, se usa SECRET_KEY).
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=int(os.getenv('JWT_ACCESS_MINUTES', '15'))),
+    'REFRESH_TOKEN_LIFETIME': timedelta(hours=int(os.getenv('JWT_REFRESH_HOURS', '24'))),
+    'ROTATE_REFRESH_TOKENS': True,
+    'BLACKLIST_AFTER_ROTATION': True,
+    'UPDATE_LAST_LOGIN': True,
+    'ALGORITHM': 'HS256',
+    'SIGNING_KEY': os.getenv('JWT_SIGNING_KEY') or SECRET_KEY,
+    'ISSUER': 'sgr-laserena',
+    'AUTH_HEADER_TYPES': ('Bearer',),
+    'USER_ID_FIELD': 'id',
+    'USER_ID_CLAIM': 'user_id',
+    'TOKEN_OBTAIN_SERIALIZER': 'api.serializers.auth.TokenSerializer',
+}
+
+# Swagger/OpenAPI con drf-spectacular. Swagger UI y ReDoc se sirven desde el
+# propio proyecto (drf-spectacular-sidecar): no dependen de un CDN.
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'API SGR · Municipalidad de La Serena',
+    'DESCRIPTION': (
+        'API RESTful del Sistema de Gestión de Resultados (SGR). Expone los mantenedores '
+        '**Delegaciones** y **Tipo de Atención** y la transacción **Atenciones**.\n\n'
+        '**Cómo usarla:** obtén un token en `POST /api/v1/auth/token/`, presiona **Authorize** '
+        'y pega el `access`. El token dura 15 minutos; renuévalo con `POST /api/v1/auth/token/refresh/`.\n\n'
+        '**Perfiles:** el *Administrador* (Superadministrador) ve todos los campos. El perfil '
+        '*Usuario* (Coordinador, Delegado y Funcionario) ve solo campos públicos: sin correos, '
+        'teléfonos ni RUT completos. Cada operación exige además el permiso del rol.\n\n'
+        '**Errores:** siempre en JSON con `estado`, `error`, `mensaje` y, si corresponde, `detalles`.'
+    ),
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+    'SCHEMA_PATH_PREFIX': r'/api/v1',
+    'COMPONENT_SPLIT_REQUEST': True,
+    'SWAGGER_UI_DIST': 'SIDECAR',
+    'SWAGGER_UI_FAVICON_HREF': 'SIDECAR',
+    'REDOC_DIST': 'SIDECAR',
+    'SWAGGER_UI_SETTINGS': {
+        'persistAuthorization': True,
+        'displayRequestDuration': True,
+        'filter': True,
+        'docExpansion': 'list',
+    },
+    'TAGS': [
+        {'name': 'Autenticación', 'description': 'Tokens JWT (access y refresh), cierre de sesión y perfil.'},
+        {'name': 'Delegaciones', 'description': 'Mantenedor 1: delegaciones municipales.'},
+        {'name': 'Tipos de atención', 'description': 'Mantenedor 2: tipos de atención y sus sub atenciones.'},
+        {'name': 'Atenciones', 'description': 'Transacción: atenciones ciudadanas.'},
+        {'name': 'Vecinos', 'description': 'Consulta de vecinos para registrar atenciones.'},
+    ],
+    'ENUM_NAME_OVERRIDES': {
+        'EstadoDelegacionEnum': 'api.choices.ESTADOS_DELEGACION',
+        'EstadoCatalogoEnum': 'api.choices.ESTADOS_CATALOGO',
+        'EstadoAtencionEnum': 'api.choices.ESTADOS_ATENCION',
+    },
+}
